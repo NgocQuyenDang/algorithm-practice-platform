@@ -53,3 +53,5 @@ logs/
 
 leetcode-simulator/
 
+src/main/resources/application.properties
+

@@ -33,20 +33,21 @@ public class SecurityConfig {
     }
 
     @Bean
-public CommandLineRunner initAdmin(
-        UserRepository userRepository,
-        BCryptPasswordEncoder encoder,
-        @Value("${app.admin.password}") String adminPassword) {
-    return args -> {
-        if (userRepository.findByName("admin").isEmpty()) {
-            
-            if (adminPassword == null || adminPassword.isBlank()) {
-                System.out.println(">>> Chưa cấu hình ADMIN_PASSWORD, bỏ qua tạo admin.");
-                return;
+    public CommandLineRunner initAdmin(
+            UserRepository userRepository,
+            BCryptPasswordEncoder encoder,
+            @Value("${app.admin.password}") String adminPassword) {
+        return args -> {
+            if (userRepository.findByName("admin").isEmpty()) {
+
+                if (adminPassword == null || adminPassword.isBlank()) {
+                    System.out.println(">>> Chưa cấu hình ADMIN_PASSWORD, bỏ qua tạo admin.");
+                    return;
+                }
+                User admin = new User("admin", encoder.encode(adminPassword), User.ROLE_ADMIN);
+                userRepository.save(admin);
+                System.out.println(">>> Đã tạo admin từ biến môi trường thành công.");
             }
-            User admin = new User("admin", encoder.encode(adminPassword), User.ROLE_ADMIN);
-            userRepository.save(admin);
-            System.out.println(">>> Đã tạo admin từ biến môi trường thành công.");
-        }
-    };
+        };
+    }
 }

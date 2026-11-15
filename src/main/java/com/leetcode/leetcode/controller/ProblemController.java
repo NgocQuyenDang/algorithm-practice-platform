@@ -55,7 +55,7 @@ public class ProblemController {
         if (deny != null) {
             return deny;
         }
-        if (probrepository.findByTitle(title).isPresent() || probrepository.findByDescription(description).isPresent()) {
+        if (probrepository.findByTitle(title).isPresent()) {
             return "redirect:/admin/add-problem?errorMessage=duplicate";
         }
 
