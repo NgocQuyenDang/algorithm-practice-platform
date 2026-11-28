@@ -129,7 +129,7 @@
         <h2>Học code</h2>
     </div>
 
-    <form id="loginForm" method="POST" action="/login">
+    <form id="loginForm" method="POST" th:action="@{/login}">
         <input type="text" name="username" placeholder="Tên đăng nhập" required>
         <input type="password" name="password" placeholder="Mật khẩu" required>
         <button type="submit">Đăng nhập</button>

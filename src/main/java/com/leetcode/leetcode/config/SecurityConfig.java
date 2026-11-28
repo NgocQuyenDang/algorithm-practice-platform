@@ -25,7 +25,6 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-                .csrf(csrf -> csrf.disable()) // Tắt để tránh lỗi khi nộp bài/đăng ký
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/login", "/register").permitAll()
                         .anyRequest().permitAll());
@@ -36,7 +35,7 @@ public class SecurityConfig {
     public CommandLineRunner initAdmin(
             UserRepository userRepository,
             BCryptPasswordEncoder encoder,
-            @Value("${app.admin.password}") String adminPassword) {
+            @Value("${app.admin.password:}") String adminPassword) {
         return args -> {
             if (userRepository.findByName("admin").isEmpty()) {
 

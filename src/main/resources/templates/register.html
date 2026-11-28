@@ -28,7 +28,7 @@
             <p class="text-slate-400 text-sm mt-1">Gia nhập cộng đồng lập trình viên</p>
         </div>
 
-        <form id="registerForm" method="POST" action="/register" class="space-y-4">
+        <form id="registerForm" method="POST" th:action="@{/register}" class="space-y-4">
             <div class="space-y-1">
                 <label class="block text-[10px] font-black text-emerald-800 uppercase tracking-widest ml-1">Username</label>
                 <input type="text" name="username" placeholder="Nhập tên người dùng" required
