@@ -1,8 +1,13 @@
 package com.leetcode.leetcode.service;
 
+import com.leetcode.leetcode.entity.Problem;
+import com.leetcode.leetcode.entity.Submission;
 import com.leetcode.leetcode.entity.SubmissionResult;
 import com.leetcode.leetcode.entity.Testcase;
 import com.leetcode.leetcode.entity.TestcaseResult;
+import com.leetcode.leetcode.entity.User;
+import com.leetcode.leetcode.repository.ProblemRepository;
+import com.leetcode.leetcode.repository.SubmissionRepository;
 import com.leetcode.leetcode.repository.TestCaseRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -21,26 +26,34 @@ public class JudgeService {
     TestCaseRepository testcaseRepository;
 
     @Autowired
+    ProblemRepository problemRepository;
+
+    @Autowired
+    SubmissionRepository submissionRepository;
+
+    @Autowired
     DockerSandbox dockerSandbox;
 
-    private static final List<String> BLACKLIST = List.of(
-            "Runtime", "ProcessBuilder", "Process",
-            "System.exit", "System.getenv", "System.getProperty",
-            "Files.delete", "File.delete", "Files.walk",
-            "FileWriter", "FileOutputStream",
-            "ServerSocket", "Socket", "URL",
-            "Thread", "Executors"
-    );
+    /**
+     * Chấm bài và lưu lịch sử bài nộp vào DB.
+     */
+    public SubmissionResult judge(String sourceCode, User user, Problem problem) {
+        SubmissionResult result = judge(problem.getId(), sourceCode);
 
-    private String checkBlacklist(String sourceCode) {
-        for (String banned : BLACKLIST) {
-            if (sourceCode.contains(banned)) {
-                return "Forbidden: " + banned;
-            }
-        }
-        return null;
+        Submission submission = new Submission();
+        submission.setSourceCode(sourceCode);
+        submission.setUser(user);
+        submission.setProblem(problem);
+        submission.setResult(result.getResult());
+
+        submissionRepository.save(submission);
+
+        return result;
     }
 
+    /**
+     * Dùng để chạy đơn lẻ 1 lần kiểm thử (ví dụ phục vụ unit test).
+     */
     public String run(String sourceCode, String input) {
         Path dir = null;
         try {
@@ -59,76 +72,109 @@ public class JudgeService {
         } catch (IOException | InterruptedException e) {
             throw new RuntimeException(e);
         } finally {
-            // Luôn xóa thư mục tạm dù có lỗi hay không
-            if (dir != null) {
-                try {
-                    Files.walk(dir)
-                            .sorted(Comparator.reverseOrder())
-                            .forEach(p -> p.toFile().delete());
-                } catch (IOException ignored) {}
-            }
+            cleanupTempDir(dir);
         }
     }
 
+    /**
+     * Chấm bài tối ưu & an toàn qua Docker Sandbox:
+     * 1. Biên dịch 1 lần duy nhất (Compile Once).
+     * 2. Nếu lỗi biên dịch -> trả về CE ngay, không phí tài nguyên chạy các
+     * testcase.
+     * 3. Tái sử dụng Main.class đã biên dịch để chạy các testcase với quyền mount
+     * read-only.
+     */
     public SubmissionResult judge(Long problemId, String sourceCode) {
-
-        String forbidden = checkBlacklist(sourceCode);
-        if (forbidden != null) {
-            return new SubmissionResult(forbidden, List.of());
-        }
-
         List<Testcase> tests = testcaseRepository.findByProblemId(problemId);
-        List<TestcaseResult> results = new ArrayList<>();
 
-        boolean hasWA = false;
-        boolean hasTLE = false;
+        Problem problem = problemRepository.findById(problemId).orElse(null);
+        boolean functionMode = problem != null
+                && problem.getDriverCode() != null
+                && !problem.getDriverCode().isBlank();
 
-        int index = 1;
+        Path dir = null;
+        try {
+            dir = Files.createTempDirectory("judge");
 
-        for (Testcase testcase : tests) {
-
-            String output = run(sourceCode, testcase.getInput());
-
-            if (output.trim().contains("Time Limit Exceeded")) {
-                hasTLE = true;
-
-                results.add(new TestcaseResult(
-                        index,
-                        "TLE",
-                        testcase.getInput(),
-                        testcase.getExpectedOutput(),
-                        "Time Limit Exceeded"
-                ));
-            } else if (!normalize(output).equals(normalize(testcase.getExpectedOutput()))) {
-                hasWA = true;
-
-                results.add(new TestcaseResult(
-                        index,
-                        "Failed",
-                        testcase.getInput(),
-                        testcase.getExpectedOutput(),
-                        output
-                ));
-
+            if (functionMode) {
+                Files.writeString(dir.resolve("Solution.java"), sourceCode);
+                Files.writeString(dir.resolve("Main.java"), problem.getDriverCode());
             } else {
-                results.add(new TestcaseResult(
-                        index,
-                        "Passed",
-                        testcase.getInput(),
-                        testcase.getExpectedOutput(),
-                        output
-                ));
+                Files.writeString(dir.resolve("Main.java"), sourceCode);
             }
 
-            index++;
+            // Bước 1: Biên dịch 1 lần duy nhất
+            String compileOutput = dockerSandbox.compile(dir, functionMode);
+            if (compileOutput != null && !compileOutput.isBlank()) {
+                // Lỗi biên dịch -> kết thúc ngay lập tức với mã CE (Compile Error)
+                return new SubmissionResult("CE", List.of(new TestcaseResult(
+                        1,
+                        "CE",
+                        "-",
+                        "-",
+                        compileOutput)));
+            }
+
+            // Bước 2: Chạy qua các testcases
+            List<TestcaseResult> results = new ArrayList<>();
+            boolean hasWA = false;
+            boolean hasTLE = false;
+            int index = 1;
+
+            for (Testcase testcase : tests) {
+                String input = testcase.getInput() == null ? "" : testcase.getInput();
+                String output = dockerSandbox.runProgram(dir, input);
+
+                if (output.trim().contains("Time Limit Exceeded")) {
+                    hasTLE = true;
+                    results.add(new TestcaseResult(
+                            index,
+                            "TLE",
+                            input,
+                            testcase.getExpectedOutput(),
+                            "Time Limit Exceeded"));
+                } else if (!normalize(output).equals(normalize(testcase.getExpectedOutput()))) {
+                    hasWA = true;
+                    results.add(new TestcaseResult(
+                            index,
+                            "Failed",
+                            input,
+                            testcase.getExpectedOutput(),
+                            output));
+                } else {
+                    results.add(new TestcaseResult(
+                            index,
+                            "Passed",
+                            input,
+                            testcase.getExpectedOutput(),
+                            output));
+                }
+
+                index++;
+            }
+
+            String finalResult = hasTLE ? "TLE" : (hasWA ? "WA" : "AC");
+            return new SubmissionResult(finalResult, results);
+
+        } catch (IOException | InterruptedException e) {
+            throw new RuntimeException("Lỗi trong quá trình chấm bài: " + e.getMessage(), e);
+        } finally {
+            cleanupTempDir(dir);
         }
+    }
 
-        String finalResult = hasTLE ? "TLE" : (hasWA ? "WA" : "AC");
-
-        return new SubmissionResult(finalResult, results);
+    private void cleanupTempDir(Path dir) {
+        if (dir != null) {
+            try {
+                Files.walk(dir)
+                        .sorted(Comparator.reverseOrder())
+                        .forEach(p -> p.toFile().delete());
+            } catch (IOException ignored) {
+            }
+        }
     }
 
     private String normalize(String s) {
-        return s.trim().replace("\r\n", "\n");
+        return s == null ? "" : s.trim().replace("\r\n", "\n");
     }
 }
