@@ -15,6 +15,12 @@ public class Problem {
 
     @Column(columnDefinition = "TEXT")
     private String description;
+
+    @Column(columnDefinition = "TEXT")
+    private String starterCode;
+
+    @Column(columnDefinition = "TEXT")
+    private String driverCode;
     
     public Problem() {
 
@@ -56,5 +62,21 @@ public class Problem {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public String getStarterCode() {
+        return starterCode;
+    }
+
+    public void setStarterCode(String starterCode) {
+        this.starterCode = starterCode;
+    }
+
+    public String getDriverCode() {
+        return driverCode;
+    }
+
+    public void setDriverCode(String driverCode) {
+        this.driverCode = driverCode;
     }
 }

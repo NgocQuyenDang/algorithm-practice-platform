@@ -33,7 +33,7 @@
     <header class="h-14 bg-[#1e293b] border-b border-slate-700 flex items-center justify-between px-6 flex-shrink-0">
         <div class="flex items-center gap-4">
             <div class="flex items-center gap-2">
-                <div class="w-6 h-6 bg-emerald-500 rounded shadow-lg shadow-emerald-500/30"></div>
+                <img src="/mainlogo.jpg" alt="Logo" class="w-7 h-7 rounded object-cover shadow-lg shadow-emerald-500/30">
                 <span class="font-bold text-white text-sm tracking-tight">WEBJUDGE</span>
             </div>
             <div class="h-4 w-[1px] bg-slate-600 mx-2"></div>
@@ -45,6 +45,11 @@
                   th:text="'User: ' + ${session.user != null ? session.user.getName() : 'Guest'}"></span>
 
             <a th:href="@{/problems}" class="text-xs text-slate-400 hover:text-white transition font-medium">Danh sách bài</a>
+
+            <button type="button" onclick="resetCode()"
+                    class="text-xs text-slate-300 hover:text-white bg-slate-700/70 hover:bg-slate-700 px-3 py-1.5 rounded-lg transition font-medium">
+                <i class="fas fa-rotate-left mr-1"></i>Reset code
+            </button>
 
             <button onclick="handleSubmit()"
                     class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black px-6 py-2 rounded-lg transition transform active:scale-95 shadow-lg shadow-emerald-900/20">
@@ -82,8 +87,10 @@
                     <span class="opacity-70">UTF-8</span>
                 </div>
                 <div class="flex items-center gap-4 font-mono">
-                    <span class="bg-black/20 px-2 py-0.5 rounded">Java 17</span>
-                    <span>Ln 1, Col 1</span>
+                    <span class="bg-black/20 px-2 py-0.5 rounded"
+                          th:text="${problem.driverCode != null and !#strings.isEmpty(problem.driverCode)} ? 'Solution Mode (chỉ viết hàm)' : 'Full Main Mode'">Mode</span>
+                    <span class="bg-black/20 px-2 py-0.5 rounded">Java 21</span>
+                    <span id="cursorPos">Ln 1, Col 1</span>
                 </div>
             </div>
         </main>
@@ -95,26 +102,34 @@
     <input type="hidden" name="languageId" value="62">
 </form>
 
-<script>
+<script th:inline="javascript">
     let editor;
+
+    const PROBLEM_ID = /*[[${problem.id}]]*/ 0;
+    const STARTER_CODE = /*[[${problem.starterCode}]]*/ null;
+    const STORAGE_KEY = "webjudge_code_" + PROBLEM_ID;
+
+    const DEFAULT_CODE = (STARTER_CODE && STARTER_CODE.trim().length > 0)
+        ? STARTER_CODE
+        : [
+            'import java.util.*;',
+            '',
+            'public class Main {',
+            '    public static void main(String[] args) {',
+            '        // Write your code here',
+            '        ',
+            '    }',
+            '}'
+        ].join('\n');
 
     require.config({ paths: { vs: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs' } });
 
     require(['vs/editor/editor.main'], function () {
 
-        const savedCode = localStorage.getItem("webjudge_code");
+        const savedCode = localStorage.getItem(STORAGE_KEY);
 
         editor = monaco.editor.create(document.getElementById('editorContainer'), {
-            value: savedCode ? savedCode : [
-                'import java.util.*;',
-                '',
-                'public class Main {',
-                '    public static void main(String[] args) {',
-                '        // Write your code here',
-                '        ',
-                '    }',
-                '}'
-            ].join('\n'),
+            value: savedCode ? savedCode : DEFAULT_CODE,
 
             language: 'java',
             theme: 'vs-dark',
@@ -137,16 +152,16 @@
         editor.focus();
 
         // cập nhật Ln Col
-        const posLabel = document.querySelector('.font-mono span:last-child');
+        const posLabel = document.getElementById('cursorPos');
 
         editor.onDidChangeCursorPosition(function(e) {
             const pos = e.position;
             posLabel.textContent = "Ln " + pos.lineNumber + ", Col " + pos.column;
         });
 
-        // auto save code
+        // auto save code theo từng bài
         editor.onDidChangeModelContent(() => {
-            localStorage.setItem("webjudge_code", editor.getValue());
+            localStorage.setItem(STORAGE_KEY, editor.getValue());
         });
 
         // Ctrl + Enter submit
@@ -160,6 +175,13 @@
         });
 
     });
+
+    function resetCode() {
+        if (!editor) return;
+        editor.setValue(DEFAULT_CODE);
+        localStorage.removeItem(STORAGE_KEY);
+        showToast("Đã khôi phục code mẫu!");
+    }
 
     function showToast(message) {
         const toast = document.createElement("div");

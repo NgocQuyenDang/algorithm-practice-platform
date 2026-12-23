@@ -48,6 +48,31 @@
                           class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none transition-all"></textarea>
             </div>
 
+            <div class="p-4 bg-emerald-50/60 rounded-2xl border border-emerald-200 space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-bold text-emerald-900">Chế độ chỉ code hàm (tùy chọn - kiểu LeetCode)</p>
+                        <p class="text-xs text-emerald-700">Bỏ trống cả 2 ô nếu muốn user tự viết toàn bộ <code>public class Main</code>.</p>
+                    </div>
+                    <button type="button" id="fill-function-template"
+                            class="text-xs font-bold bg-white text-emerald-700 border border-emerald-300 px-3 py-1.5 rounded-lg hover:bg-emerald-100 transition">
+                        Chèn mẫu A + B
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="space-y-2">
+                        <label class="text-xs font-bold text-slate-600 uppercase">Starter Code (hiện cho user)</label>
+                        <textarea id="starterCodeInput" name="starterCode" rows="7" placeholder="class Solution {&#10;    public int solve(int a, int b) {&#10;        &#10;    }&#10;}"
+                                  class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-mono text-xs"></textarea>
+                    </div>
+                    <div class="space-y-2">
+                        <label class="text-xs font-bold text-slate-600 uppercase">Driver Code (Main chạy ngầm)</label>
+                        <textarea id="driverCodeInput" name="driverCode" rows="7" placeholder="import java.util.*;&#10;public class Main {&#10;    public static void main(String[] args) {&#10;        // đọc input, gọi new Solution().solve(...)&#10;    }&#10;}"
+                                  class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-mono text-xs"></textarea>
+                    </div>
+                </div>
+            </div>
+
             <div class="space-y-4">
                 <div class="flex items-center justify-between">
                     <label class="text-sm font-bold text-slate-700">Testcase (input / output chuẩn)</label>
@@ -96,6 +121,27 @@
                           class="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none font-mono text-sm"></textarea>
             </div>`;
         list.appendChild(row);
+    });
+
+    document.getElementById('fill-function-template').addEventListener('click', () => {
+        document.getElementById('starterCodeInput').value =
+`class Solution {
+    public int add(int a, int b) {
+        // Viết code của bạn ở đây
+        return 0;
+    }
+}`;
+        document.getElementById('driverCodeInput').value =
+`import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        int a = sc.nextInt();
+        int b = sc.nextInt();
+        System.out.println(new Solution().add(a, b));
+    }
+}`;
     });
 </script>
 

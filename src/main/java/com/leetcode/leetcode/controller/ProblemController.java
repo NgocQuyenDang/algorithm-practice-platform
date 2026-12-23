@@ -46,11 +46,13 @@ public class ProblemController {
     @PostMapping("/admin/add-problem")
     @Transactional
     public String addProblem(@RequestParam String title,
-                             @RequestParam String category,
-                             @RequestParam String description,
-                             @RequestParam(required = false) List<String> inputs,
-                             @RequestParam(required = false) List<String> expectedOutputs,
-                             HttpSession session) {
+            @RequestParam String category,
+            @RequestParam String description,
+            @RequestParam(required = false) String starterCode,
+            @RequestParam(required = false) String driverCode,
+            @RequestParam(required = false) List<String> inputs,
+            @RequestParam(required = false) List<String> expectedOutputs,
+            HttpSession session) {
         String deny = denyUnlessAdmin(session);
         if (deny != null) {
             return deny;
@@ -64,7 +66,14 @@ public class ProblemController {
             return "redirect:/admin/add-problem?errorMessage=testcase";
         }
 
-        Problem problem = probrepository.save(new Problem(title, category, description));
+        Problem newProblem = new Problem(title, category, description);
+        if (starterCode != null && !starterCode.isBlank()) {
+            newProblem.setStarterCode(starterCode);
+        }
+        if (driverCode != null && !driverCode.isBlank()) {
+            newProblem.setDriverCode(driverCode);
+        }
+        Problem problem = probrepository.save(newProblem);
         for (Testcase testcase : testcases) {
             testcase.setProblem(problem);
         }
@@ -96,7 +105,8 @@ public class ProblemController {
     }
 
     /**
-     * Cửa phân quyền: HTML chỉ ẩn nút; chỗ này mới quyết định có được vào/ghi DB không.
+     * Cửa phân quyền: HTML chỉ ẩn nút; chỗ này mới quyết định có được vào/ghi DB
+     * không.
      */
     private String denyUnlessAdmin(HttpSession session) {
         User user = (User) session.getAttribute("user");
