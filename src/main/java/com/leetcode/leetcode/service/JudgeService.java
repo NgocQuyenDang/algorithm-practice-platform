@@ -56,22 +56,26 @@ public class JudgeService {
      */
     public String run(String sourceCode, String input) {
         Path dir = null;
+        String containerName = null;
         try {
             dir = Files.createTempDirectory("judge");
 
             Path codeFile = dir.resolve("Main.java");
             Files.writeString(codeFile, sourceCode);
 
-            String compileOutput = dockerSandbox.compile(dir);
+            containerName = dockerSandbox.startContainer(dir);
+
+            String compileOutput = dockerSandbox.compile(containerName, false);
             if (compileOutput != null && !compileOutput.isBlank()) {
                 return compileOutput;
             }
 
-            return dockerSandbox.runProgram(dir, input);
+            return dockerSandbox.runProgram(containerName, input);
 
         } catch (IOException | InterruptedException e) {
             throw new RuntimeException(e);
         } finally {
+            dockerSandbox.stopContainer(containerName);
             cleanupTempDir(dir);
         }
     }
@@ -93,6 +97,7 @@ public class JudgeService {
                 && !problem.getDriverCode().isBlank();
 
         Path dir = null;
+        String containerName = null;
         try {
             dir = Files.createTempDirectory("judge");
 
@@ -103,8 +108,11 @@ public class JudgeService {
                 Files.writeString(dir.resolve("Main.java"), sourceCode);
             }
 
+            // Mở 1 container duy nhất dùng chung cho bước compile và toàn bộ testcase
+            containerName = dockerSandbox.startContainer(dir);
+
             // Bước 1: Biên dịch 1 lần duy nhất
-            String compileOutput = dockerSandbox.compile(dir, functionMode);
+            String compileOutput = dockerSandbox.compile(containerName, functionMode);
             if (compileOutput != null && !compileOutput.isBlank()) {
                 // Lỗi biên dịch -> kết thúc ngay lập tức với mã CE (Compile Error)
                 return new SubmissionResult("CE", List.of(new TestcaseResult(
@@ -115,32 +123,33 @@ public class JudgeService {
                         compileOutput)));
             }
 
-            // Bước 2: Chạy qua các testcases
+            // Bước 2: Chạy qua các testcases trong cùng 1 container (Fail-fast: dừng ngay ở lỗi đầu tiên)
             List<TestcaseResult> results = new ArrayList<>();
-            boolean hasWA = false;
-            boolean hasTLE = false;
+            String finalResult = "AC";
             int index = 1;
 
             for (Testcase testcase : tests) {
                 String input = testcase.getInput() == null ? "" : testcase.getInput();
-                String output = dockerSandbox.runProgram(dir, input);
+                String output = dockerSandbox.runProgram(containerName, input);
 
                 if (output.trim().contains("Time Limit Exceeded")) {
-                    hasTLE = true;
+                    finalResult = "TLE";
                     results.add(new TestcaseResult(
                             index,
                             "TLE",
                             input,
                             testcase.getExpectedOutput(),
                             "Time Limit Exceeded"));
+                    break;
                 } else if (!normalize(output).equals(normalize(testcase.getExpectedOutput()))) {
-                    hasWA = true;
+                    finalResult = "WA";
                     results.add(new TestcaseResult(
                             index,
                             "Failed",
                             input,
                             testcase.getExpectedOutput(),
                             output));
+                    break;
                 } else {
                     results.add(new TestcaseResult(
                             index,
@@ -153,12 +162,12 @@ public class JudgeService {
                 index++;
             }
 
-            String finalResult = hasTLE ? "TLE" : (hasWA ? "WA" : "AC");
             return new SubmissionResult(finalResult, results);
 
         } catch (IOException | InterruptedException e) {
             throw new RuntimeException("Lỗi trong quá trình chấm bài: " + e.getMessage(), e);
         } finally {
+            dockerSandbox.stopContainer(containerName);
             cleanupTempDir(dir);
         }
     }

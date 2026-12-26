@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>Kết quả nộp bài | WebJudge</title>
+    <link rel="icon" href="/mainlogo.jpg">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <script src="https://cdn.tailwindcss.com"></script>
@@ -23,8 +24,9 @@
 
 <!-- HEADER -->
 <header class="h-14 bg-white border-b flex items-center justify-between px-8">
-    <span class="font-black text-emerald-600 text-lg">
-        <i class="fa-solid fa-code mr-2"></i>WebJudge
+    <span class="font-black text-emerald-600 text-lg flex items-center gap-2.5">
+        <img src="/mainlogo.jpg" alt="Logo" class="w-7 h-7 rounded object-cover shadow-sm">
+        <span>WebJudge</span>
     </span>
 
     <a th:href="@{/problems}"
@@ -45,6 +47,7 @@
                 <span th:case="'TLE'" class="px-3 py-1 rounded-full font-bold bg-yellow-100 text-yellow-700">TLE</span>
                 <span th:case="'AC'"  class="px-3 py-1 rounded-full font-bold bg-emerald-100 text-emerald-700">AC</span>
                 <span th:case="'WA'"  class="px-3 py-1 rounded-full font-bold bg-rose-100 text-rose-700">WA</span>
+                <span th:case="'CE'"  class="px-3 py-1 rounded-full font-bold bg-amber-100 text-amber-800">CE (Lỗi biên dịch)</span>
                 <span th:case="*"     class="px-3 py-1 rounded-full font-bold bg-slate-200 text-slate-700" th:text="${result.result}"></span>
             </div>
         </div>
@@ -81,11 +84,10 @@
             Failed Testcase
         </h3>
 
-        <!-- chỉ lấy test fail đầu tiên -->
-        <div th:each="t, iter : ${result.testcases}"
-             th:if="${t.status != 'Passed' and !iter.current.status.equals('Passed')}"
-             th:object="${t}"
-             th:unless="${#bools.isTrue(shownFirst)}">
+        <!-- Fail-fast: luôn chỉ có tối đa 1 testcase lỗi đầu tiên -->
+        <div th:each="t : ${result.testcases}"
+             th:if="${t.status != 'Passed'}"
+             th:object="${t}">
 
             <div class="code-font text-sm space-y-4">
 
