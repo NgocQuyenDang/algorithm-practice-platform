@@ -123,7 +123,8 @@ public class JudgeService {
                         compileOutput)));
             }
 
-            // Bước 2: Chạy qua các testcases trong cùng 1 container (Fail-fast: dừng ngay ở lỗi đầu tiên)
+            // Bước 2: Chạy qua các testcases trong cùng 1 container (Fail-fast: dừng ngay ở
+            // lỗi đầu tiên)
             List<TestcaseResult> results = new ArrayList<>();
             String finalResult = "AC";
             int index = 1;

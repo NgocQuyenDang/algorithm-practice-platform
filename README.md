@@ -1,4 +1,4 @@
-<h1>Algorithm Grader</h1>
+<h1>Algorithm Practicing Platform</h1>
 
 <p>
   <b>Demo:</b> 
@@ -149,7 +149,6 @@ the application focuses on clarity, simplicity, and educational value.
 
 <h2>Usage</h2>
 <p>
-The system has been deployed and actively used by a small group of students studying introductory programming.<br>
-It was designed to assist learners who had difficulty passing basic programming courses.<br>
-By providing a simple and interactive coding environment, the platform helped users better understand problem-solving and improve their coding skills.
+The system has been deployed and actively used by a small group of students.<br>
+It was designed to assist learners who had difficulty passing basic programming and data structures and algorithm courses.<br> By providing a simple and interactive coding environment, the platform helped users better understand problem-solving and improve their coding skills.
 </p>
