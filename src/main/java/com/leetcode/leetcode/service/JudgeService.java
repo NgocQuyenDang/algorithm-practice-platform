@@ -10,6 +10,7 @@ import com.leetcode.leetcode.repository.ProblemRepository;
 import com.leetcode.leetcode.repository.SubmissionRepository;
 import com.leetcode.leetcode.repository.TestCaseRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -18,6 +19,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.concurrent.Semaphore;
 
 @Service
 public class JudgeService {
@@ -33,6 +35,12 @@ public class JudgeService {
 
     @Autowired
     DockerSandbox dockerSandbox;
+
+    private final Semaphore containerSemaphore;
+
+    public JudgeService(@Value("${judge.max-concurrent-containers:4}") int maxConcurrentContainers) {
+        this.containerSemaphore = new Semaphore(Math.max(1, maxConcurrentContainers), true);
+    }
 
     /**
      * Chấm bài và lưu lịch sử bài nộp vào DB.
@@ -57,7 +65,11 @@ public class JudgeService {
     public String run(String sourceCode, String input) {
         Path dir = null;
         String containerName = null;
+        boolean permitAcquired = false;
         try {
+            containerSemaphore.acquire();
+            permitAcquired = true;
+
             dir = Files.createTempDirectory("judge");
 
             Path codeFile = dir.resolve("Main.java");
@@ -73,10 +85,16 @@ public class JudgeService {
             return dockerSandbox.runProgram(containerName, input);
 
         } catch (IOException | InterruptedException e) {
+            if (e instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
             throw new RuntimeException(e);
         } finally {
             dockerSandbox.stopContainer(containerName);
             cleanupTempDir(dir);
+            if (permitAcquired) {
+                containerSemaphore.release();
+            }
         }
     }
 
@@ -98,7 +116,12 @@ public class JudgeService {
 
         Path dir = null;
         String containerName = null;
+        boolean permitAcquired = false;
         try {
+            // Giới hạn số container chạy song song để tránh quá tải Docker
+            containerSemaphore.acquire();
+            permitAcquired = true;
+
             dir = Files.createTempDirectory("judge");
 
             if (functionMode) {
@@ -166,10 +189,16 @@ public class JudgeService {
             return new SubmissionResult(finalResult, results);
 
         } catch (IOException | InterruptedException e) {
+            if (e instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
             throw new RuntimeException("Lỗi trong quá trình chấm bài: " + e.getMessage(), e);
         } finally {
             dockerSandbox.stopContainer(containerName);
             cleanupTempDir(dir);
+            if (permitAcquired) {
+                containerSemaphore.release();
+            }
         }
     }
 
