@@ -2,8 +2,8 @@
 
 <p>
   <b>Demo:</b> 
-  <a href="https://cattle-avatar-anguished.ngrok-free.dev/login">
-    https://cattle-avatar-anguished.ngrok-free.dev/login
+  <a href="https://algolab.indonesiacentral.cloudapp.azure.com/login">
+    https://algolab.indonesiacentral.cloudapp.azure.com/login
   </a>
 </p>
 
@@ -34,7 +34,7 @@ the application focuses on clarity, simplicity, and educational value.
       <li>Return verdict (Accepted / Wrong Answer / Runtime Error)</li>
     </ul>
   </li>
-  <li>Deployment: Ngrok</li>
+  <li>Deployment: Azure</li>
 </ul>
 
 <h2>Core Features</h2>
