@@ -9,6 +9,7 @@ import com.leetcode.leetcode.entity.User;
 import com.leetcode.leetcode.repository.ProblemRepository;
 import com.leetcode.leetcode.repository.SubmissionRepository;
 import com.leetcode.leetcode.repository.TestCaseRepository;
+import jakarta.annotation.PreDestroy;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -19,6 +20,10 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.Semaphore;
 
 @Service
@@ -37,9 +42,48 @@ public class JudgeService {
     DockerSandbox dockerSandbox;
 
     private final Semaphore containerSemaphore;
+    private final ExecutorService judgeExecutor;
+    private final Map<Long, SubmissionResult> resultCache = new ConcurrentHashMap<>();
 
     public JudgeService(@Value("${judge.max-concurrent-containers:4}") int maxConcurrentContainers) {
-        this.containerSemaphore = new Semaphore(Math.max(1, maxConcurrentContainers), true);
+        int max = Math.max(1, maxConcurrentContainers);
+        this.containerSemaphore = new Semaphore(max, true);
+        this.judgeExecutor = Executors.newFixedThreadPool(max);
+    }
+
+    /**
+     * Đẩy bài nộp vào hàng đợi để chấm bất đồng bộ.
+     */
+    public void submitAsync(Long submissionId, Long problemId, String sourceCode) {
+        judgeExecutor.submit(() -> {
+            try {
+                SubmissionResult result = judge(problemId, sourceCode);
+                resultCache.put(submissionId, result);
+                updateSubmissionStatus(submissionId, result.getResult());
+            } catch (Exception e) {
+                SubmissionResult errorResult = new SubmissionResult(
+                        "ERROR",
+                        List.of(new TestcaseResult(1, "ERROR", "-", "-", "Lỗi hệ thống: " + e.getMessage())));
+                resultCache.put(submissionId, errorResult);
+                updateSubmissionStatus(submissionId, "ERROR");
+            }
+        });
+    }
+
+    public SubmissionResult getCachedResult(Long submissionId) {
+        return resultCache.get(submissionId);
+    }
+
+    private void updateSubmissionStatus(Long submissionId, String status) {
+        submissionRepository.findById(submissionId).ifPresent(submission -> {
+            submission.setResult(status);
+            submissionRepository.save(submission);
+        });
+    }
+
+    @PreDestroy
+    public void shutdown() {
+        judgeExecutor.shutdownNow();
     }
 
     /**

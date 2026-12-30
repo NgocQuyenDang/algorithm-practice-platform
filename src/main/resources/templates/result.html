@@ -2,15 +2,13 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
+    <meta http-equiv="refresh" content="2" th:if="${result.result == 'PENDING'}">
     <title>Kết quả nộp bài | AlgoLab</title>
     <link rel="icon" href="/mainlogo.jpg">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <script src="https://cdn.tailwindcss.com"></script>
-
-    <link rel="stylesheet"
-          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono&display=swap" rel="stylesheet">
 
     <style>
@@ -29,8 +27,7 @@
         <span>AlgoLab</span>
     </span>
 
-    <a th:href="@{/problems}"
-       class="text-sm text-slate-500 hover:text-emerald-600">
+    <a th:href="@{/problems}" class="text-sm text-slate-500 hover:text-emerald-600">
         Danh sách bài
     </a>
 </header>
@@ -44,139 +41,124 @@
             <h2 class="text-lg font-bold">Submission Result</h2>
 
             <div th:switch="${result.result}">
-                <span th:case="'TLE'" class="px-3 py-1 rounded-full font-bold bg-yellow-100 text-yellow-700">TLE</span>
-                <span th:case="'AC'"  class="px-3 py-1 rounded-full font-bold bg-emerald-100 text-emerald-700">AC</span>
-                <span th:case="'WA'"  class="px-3 py-1 rounded-full font-bold bg-rose-100 text-rose-700">WA</span>
-                <span th:case="'CE'"  class="px-3 py-1 rounded-full font-bold bg-amber-100 text-amber-800">CE (Lỗi biên dịch)</span>
-                <span th:case="*"     class="px-3 py-1 rounded-full font-bold bg-slate-200 text-slate-700" th:text="${result.result}"></span>
+                <span th:case="'PENDING'" class="px-3 py-1 rounded-full font-bold bg-sky-100 text-sky-700">
+                    <i class="fa-solid fa-spinner fa-spin mr-1"></i>Đang chấm...
+                </span>
+                <span th:case="'TLE'"   class="px-3 py-1 rounded-full font-bold bg-yellow-100 text-yellow-700">TLE</span>
+                <span th:case="'AC'"    class="px-3 py-1 rounded-full font-bold bg-emerald-100 text-emerald-700">AC</span>
+                <span th:case="'WA'"    class="px-3 py-1 rounded-full font-bold bg-rose-100 text-rose-700">WA</span>
+                <span th:case="'CE'"    class="px-3 py-1 rounded-full font-bold bg-amber-100 text-amber-800">CE (Lỗi biên dịch)</span>
+                <span th:case="'ERROR'" class="px-3 py-1 rounded-full font-bold bg-red-100 text-red-700">ERROR</span>
+                <span th:case="*"       class="px-3 py-1 rounded-full font-bold bg-slate-200 text-slate-700" th:text="${result.result}"></span>
             </div>
         </div>
 
         <div class="grid grid-cols-2 gap-4 mt-4 text-sm">
-
             <div>
                 <span class="text-slate-500">Problem</span>
-                <div class="font-bold" th:text="${problem.title}">
-
-                </div>
+                <div class="font-bold" th:text="${problem.title}"></div>
             </div>
 
             <div>
                 <span class="text-slate-500">Language</span>
                 <div class="font-bold">Java</div>
             </div>
-
         </div>
 
         <!-- STATS -->
-        <div class="mt-4 text-sm text-slate-500">
+        <div class="mt-4 text-sm text-slate-500" th:if="${result.result != 'PENDING'}">
             <span th:text="${#lists.size(result.testcases)} + ' testcases'"></span>
+        </div>
+
+        <div class="mt-4 text-sm text-sky-600" th:if="${result.result == 'PENDING'}">
+            Bài nộp đang xếp hàng chờ chấm, trang sẽ tự động làm mới...
         </div>
 
     </div>
 
-
     <!-- FAILED TESTCASE -->
     <div class="bg-white rounded-xl shadow p-6 mb-6"
-         th:if="${result.result != 'AC'}">
+         th:if="${result.result != 'AC' and result.result != 'PENDING' and !#lists.isEmpty(result.testcases)}">
 
         <h3 class="font-bold mb-4 text-rose-600">
             Failed Testcase
         </h3>
 
-        <!-- Fail-fast: luôn chỉ có tối đa 1 testcase lỗi đầu tiên -->
+        <!-- Fail-fast: hiển thị testcase lỗi đầu tiên -->
         <div th:each="t : ${result.testcases}"
              th:if="${t.status != 'Passed'}"
              th:object="${t}">
 
             <div class="code-font text-sm space-y-4">
-
                 <div>
                     <span class="text-slate-500">Input</span>
-                    <pre class="bg-slate-100 p-4 rounded mt-1"
-                         th:text="*{input}"></pre>
+                    <pre class="bg-slate-100 p-4 rounded mt-1" th:text="*{input}"></pre>
                 </div>
 
                 <div>
                     <span class="text-slate-500">Expected Output</span>
-                    <pre class="bg-slate-100 p-4 rounded mt-1"
-                         th:text="*{expectedOutput}"></pre>
+                    <pre class="bg-slate-100 p-4 rounded mt-1" th:text="*{expectedOutput}"></pre>
                 </div>
 
                 <div>
                     <span class="text-slate-500">Your Output</span>
-                    <pre class="bg-slate-100 p-4 rounded mt-1"
-                         th:text="*{actualOutput}"></pre>
+                    <pre class="bg-slate-100 p-4 rounded mt-1" th:text="*{actualOutput}"></pre>
                 </div>
-
             </div>
         </div>
 
     </div>
 
-
     <!-- SOURCE CODE -->
     <div class="bg-[#1e1e1e] rounded-xl shadow overflow-hidden">
-
         <div class="px-6 py-3 bg-[#252526] text-slate-300 text-sm font-bold flex justify-between">
             <span>
                 <i class="fab fa-java mr-2"></i>
                 Source Code
             </span>
 
-            <button onclick="copyCode()"
-                    class="text-xs hover:text-emerald-400">
+            <button onclick="copyCode()" class="text-xs hover:text-emerald-400">
                 <i class="fa-regular fa-copy mr-1"></i>
                 Copy
             </button>
         </div>
 
-        <pre class="p-6 overflow-x-auto text-sm text-emerald-400 code-font">
-<code id="code" th:text="${sourceCode}"></code>
-</pre>
-
+        <pre class="p-6 overflow-x-auto text-sm text-emerald-400 code-font"><code id="code" th:text="${sourceCode}"></code></pre>
     </div>
-
 
     <!-- ACTION -->
     <div class="flex gap-4 mt-6">
-
         <a th:href="@{/problem/{id}(id=${problem.id})}"
-           class="bg-emerald-600 hover:bg-emerald-700
-           text-white px-6 py-3 rounded-lg font-bold">
+           class="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-3 rounded-lg font-bold">
             <i class="fa-solid fa-rotate-left mr-2"></i>
             Làm lại
         </a>
 
         <a th:href="@{/problems}"
-           class="bg-slate-200 hover:bg-slate-300
-           text-slate-700 px-6 py-3 rounded-lg font-bold">
+           class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-6 py-3 rounded-lg font-bold">
             Danh sách bài
         </a>
-
     </div>
 
 </main>
 
-
 <!-- TOAST -->
 <div id="toast"
-     class="hidden fixed bottom-6 right-6
-     bg-emerald-600 text-white px-4 py-2 rounded shadow">
+     class="hidden fixed bottom-6 right-6 bg-emerald-600 text-white px-4 py-2 rounded shadow">
     Đã sao chép code
 </div>
 
 <script>
     function copyCode() {
-        const text = document.getElementById("code").innerText
-        navigator.clipboard.writeText(text)
+        const text = document.getElementById("code").innerText;
+        navigator.clipboard.writeText(text);
 
-        const toast = document.getElementById("toast")
-        toast.classList.remove("hidden")
+        const toast = document.getElementById("toast");
+        toast.classList.remove("hidden");
 
         setTimeout(() => {
-            toast.classList.add("hidden")
-        }, 2000)
+            toast.classList.add("hidden");
+        }, 2000);
     }
 </script>
 
