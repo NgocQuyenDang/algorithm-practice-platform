@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${problem.title} + ' | WebJudge Editor'">Editor</title>
+    <title th:text="${problem.title} + ' | AlgoLab Editor'">Editor</title>
     <link rel="icon" href="/mainlogo.jpg">
 
     <script src="https://cdn.tailwindcss.com"></script>
@@ -34,7 +34,7 @@
         <div class="flex items-center gap-4">
             <div class="flex items-center gap-2">
                 <img src="/mainlogo.jpg" alt="Logo" class="w-7 h-7 rounded object-cover shadow-lg shadow-emerald-500/30">
-                <span class="font-bold text-white text-sm tracking-tight">WEBJUDGE</span>
+                <span class="font-bold text-white text-sm tracking-tight">ALGOLAB</span>
             </div>
             <div class="h-4 w-[1px] bg-slate-600 mx-2"></div>
             <span class="text-slate-300 text-sm font-medium" th:text="${problem.title}">Tên bài tập</span>
@@ -107,7 +107,7 @@
 
     const PROBLEM_ID = /*[[${problem.id}]]*/ 0;
     const STARTER_CODE = /*[[${problem.starterCode}]]*/ null;
-    const STORAGE_KEY = "webjudge_code_" + PROBLEM_ID;
+    const STORAGE_KEY = "algolab_code_" + PROBLEM_ID;
 
     const DEFAULT_CODE = (STARTER_CODE && STARTER_CODE.trim().length > 0)
         ? STARTER_CODE
