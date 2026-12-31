@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -118,6 +119,7 @@ public class JudgeService {
 
             Path codeFile = dir.resolve("Main.java");
             Files.writeString(codeFile, sourceCode);
+            makeReadableForDocker(dir);
 
             containerName = dockerSandbox.startContainer(dir);
 
@@ -174,6 +176,7 @@ public class JudgeService {
             } else {
                 Files.writeString(dir.resolve("Main.java"), sourceCode);
             }
+            makeReadableForDocker(dir);
 
             // Mở 1 container duy nhất dùng chung cho bước compile và toàn bộ testcase
             containerName = dockerSandbox.startContainer(dir);
@@ -243,6 +246,26 @@ public class JudgeService {
             if (permitAcquired) {
                 containerSemaphore.release();
             }
+        }
+    }
+
+    /**
+     * Trên Linux, Files.createTempDirectory tạo thư mục quyền 700 (chỉ owner đọc được).
+     * Khi Docker dùng --cap-drop=ALL, container mất CAP_DAC_OVERRIDE nên cần cấp
+     * quyền đọc cho thư mục (755) và file (644). Bỏ qua trên Windows.
+     */
+    private void makeReadableForDocker(Path dir) {
+        try {
+            Files.setPosixFilePermissions(dir, PosixFilePermissions.fromString("rwxr-xr-x"));
+            try (var stream = Files.list(dir)) {
+                stream.forEach(p -> {
+                    try {
+                        Files.setPosixFilePermissions(p, PosixFilePermissions.fromString("rw-r--r--"));
+                    } catch (IOException | UnsupportedOperationException ignored) {
+                    }
+                });
+            }
+        } catch (IOException | UnsupportedOperationException ignored) {
         }
     }
 
