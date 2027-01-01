@@ -22,6 +22,9 @@ public class Submission {
     @Column(columnDefinition = "TEXT")
     private String result;
 
+    @Column
+    private Integer failedTestcaseIndex;
+
     public Submission() {
 
     }
@@ -64,5 +67,13 @@ public class Submission {
 
     public void setResult(String result) {
         this.result = result;
+    }
+
+    public Integer getFailedTestcaseIndex() {
+        return failedTestcaseIndex;
+    }
+
+    public void setFailedTestcaseIndex(Integer failedTestcaseIndex) {
+        this.failedTestcaseIndex = failedTestcaseIndex;
     }
 }

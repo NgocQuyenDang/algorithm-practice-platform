@@ -1,9 +1,11 @@
 package com.leetcode.leetcode.controller;
 
 import com.leetcode.leetcode.entity.Problem;
+import com.leetcode.leetcode.entity.Submission;
 import com.leetcode.leetcode.entity.Testcase;
 import com.leetcode.leetcode.entity.User;
 import com.leetcode.leetcode.repository.ProblemRepository;
+import com.leetcode.leetcode.repository.SubmissionRepository;
 import com.leetcode.leetcode.repository.TestCaseRepository;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,7 +18,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.ui.Model;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 @Controller
 public class ProblemController {
@@ -26,6 +32,9 @@ public class ProblemController {
 
     @Autowired
     TestCaseRepository testCaseRepository;
+
+    @Autowired
+    SubmissionRepository submissionRepository;
 
     @GetMapping("/problems")
     public String showProblems(Model model) {
